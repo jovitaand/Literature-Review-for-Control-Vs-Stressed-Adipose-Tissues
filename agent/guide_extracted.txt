@@ -1,0 +1,356 @@
+I recommend a donor-level comparison of ERG expression within human adipose endothelial cells, followed by analyses of endothelial subtypes, biological pathways, and ERG-associated gene programs.
+The most important distinction is between:
+Expression changes: Is ERG lower or higher within the same endothelial subtype in T2D?
+Composition changes: Does T2D change the proportions of endothelial subtypes that normally express different amounts of ERG?
+You should investigate both. Individual donors—not thousands of cells from the same donor—are the biological replicates for the T2D comparison. Pseudobulk analysis, which sums counts within each donor and cell type, is a suitable primary approach. Single-cell best practices
+Below is a complete analysis plan. Dataset recommendations are based on public records available as of November 2026; I have not downloaded or analysed their expression matrices.
+1. Define your comparison before downloading
+Write down your primary question:
+Among human adipose blood endothelial cells, is ERG expression different between donors with T2D and donors without T2D, within the same adipose depot?
+Make these choices explicitly:
+Design element
+Recommended approach
+Species
+Human only
+Tissue
+Analyse subcutaneous adipose tissue and visceral/omental adipose tissue separately initially
+Primary comparison
+T2D versus non-T2D donors with comparable obesity/BMI
+Primary gene
+ERG
+Primary population
+Blood endothelial cells
+Secondary populations
+Capillary, arterial, venous and other supported endothelial subtypes; lymphatic ECs separately
+Primary outcome
+Donor-level ERG expression difference
+Secondary outcomes
+Other genes, endothelial composition, pathways and inferred transcription-factor activity
+Do not equate obesity with T2D. Comparing lean non-diabetic donors with obese T2D donors combines effects of diabetes, adiposity and potentially other differences.
+A useful three-group design, if available, is lean non-T2D, obese non-T2D and obese T2D. Your most relevant contrast is usually the latter two.
+2. Screen these public datasets first
+Resource
+Why it is useful
+Important qualification
+GSE268904
+Human subcutaneous adipose snRNA-seq with lean, obese non-diabetic and obese diabetic groups
+The deposited cohort description reports 4 lean, 7 obese and 3 obese diabetic donors. The T2D group is small; verify donor mapping and usable EC counts
+Human SAT vascular atlas and its browser
+Particularly relevant reference for adipose endothelial annotation and disease-associated states
+The integrated atlas includes nearly 70,000 vascular cells from 65 individuals across studies. These are not all independent T2D replicates from GSE268904
+GSE278526
+Paired omental and subcutaneous adipose from obese donors with and without T2D
+Sample methods describe pooling five patients per cohort before sequencing. Confirm whether cells have reliable donor assignments before considering donor-level inference
+GSE176171
+Broad human/mouse adipose reference across depots and body weights
+Select human data only. Do not assume that an obesity atlas provides a usable T2D contrast
+These roles are supported by the GEO records and atlas publication. ncbi.nlm.nih.gov
+My starting recommendation: audit GSE268904 for the primary SAT analysis, use the vascular atlas for annotation, and assess GSE278526 as a complementary depot comparison.
+For GSE278526 specifically, five pooled patients do not become five statistical replicates unless their cells can be assigned back to those patients. Its sample record also describes removal of sequence variants for de-identification, so do not assume donor identities can be reconstructed from the deposited reads. ncbi.nlm.nih.gov
+3. Build a dataset eligibility and metadata table
+Before processing counts, create one row per biological sample, with these fields:
+Required or highly desirable field
+Purpose
+Study accession, sample accession, library ID
+Traceability
+Donor ID
+Defines biological replication
+T2D status and diagnostic definition
+Defines the comparison
+Depot and anatomical site
+Separates SAT from VAT/omental differences
+Age, sex, BMI
+Potential confounders
+HbA1c, fasting glucose, diabetes duration
+Secondary clinical associations
+Diabetes medications
+Potential treatment-related differences
+scRNA-seq versus snRNA-seq
+Identifies assay differences
+Chemistry, sequencing batch and processing protocol
+Technical covariates
+Whole tissue, stromal vascular fraction or enriched ECs
+Determines which composition comparisons are valid
+Pooling and demultiplexing information
+Determines whether donor-level analysis is possible
+Raw-count availability
+Determines whether count-based differential expression is possible
+Also record whether controls have prediabetes, whether tissues were fresh/frozen, and whether repeated samples came from the same donor.
+Eligibility gate: if donor identity or diabetes status cannot be established, retain that dataset for descriptive/reference work rather than a primary donor-level T2D test.
+Check whether the same donors appear in both an integrated atlas and its source studies. They must not be counted twice or used as an “independent” validation cohort.
+4. Download the right files
+You usually do not need to begin with FASTQ files.
+Data available
+What you can do
+FASTQ sequencing reads
+Re-align and quantify; assess read-level QC
+BAM alignment files
+Inspect alignments; some specialised analyses if the needed tags/reads remain
+Unfiltered feature-barcode matrix
+Revisit cell calling and estimate ambient RNA
+Filtered, unnormalised count matrix
+Perform cell QC, clustering, annotation and pseudobulk analysis
+.h5ad or .rds object
+Reuse counts, metadata and annotations, after checking their contents
+Only log-normalised expression
+Plot and explore; insufficient for a standard raw-count edgeR/DESeq2 workflow
+Only cluster averages or marker lists
+Limited descriptive comparisons; cannot reconstruct donor-level expression
+For 10x-format data, look for:
+matrix.mtx.gz
+features.tsv.gz or genes.tsv.gz
+barcodes.tsv.gz
+Alternatively, counts may be supplied in an .h5 file. Download cell metadata and clinical metadata alongside the matrix.
+“Filtered matrix” does not mean “normalised matrix.” It generally means that background barcodes were excluded; its entries can still be unnormalised UMI counts. 10xgenomics.my.site.com
+On GEO, inspect both the series page and individual sample pages. The “Series Matrix” download is not necessarily the single-cell gene-count matrix.
+Keep downloaded originals unchanged and record URLs, access dates, file checksums and processing versions.
+5. Choose one analysis environment
+For a first complete analysis, I recommend:
+Stage
+Practical R tools
+Import, QC, clustering and visualisation
+Seurat or SingleCellExperiment
+Doublet detection
+scDblFinder
+Ambient RNA assessment/correction
+SoupX or DecontX, depending on available inputs
+Reference-assisted annotation
+SingleR or reference mapping, checked against markers
+Pseudobulk differential expression
+edgeR
+Pathway analysis
+fgsea or clusterProfiler
+Transcription-factor activity
+decoupleR, where suitable ERG target evidence exists
+Python with Scanpy is also suitable. Avoid unnecessary conversion between formats, because counts, gene identifiers and metadata can be lost.
+Use scripted analyses, fixed random seeds and a recorded package environment. Save intermediate objects after QC, annotation and EC subsetting.
+6. If starting from sequencing reads, process them first
+For FASTQ-based analysis:
+Check read quality with FastQC/MultiQC.
+Identify the assay chemistry and barcode structure.
+Align and quantify with an appropriate pipeline, such as Cell Ranger for supported 10x assays.
+Use a documented human reference genome and gene annotation.
+For nuclei, ensure intronic reads are handled appropriately.
+Review barcode/UMI quality, mapping metrics, sequencing saturation and called-cell counts.
+Retain the count matrices and pipeline QC reports.
+Record whether counts include introns, especially when comparing scRNA-seq and snRNA-seq studies. Cell Ranger supports intron-inclusive counting; the configuration and software version should be documented. GitHub
+If you already have suitable count matrices, start at the next step. Matrix-only data cannot reproduce every read-level QC check.
+7. Import counts and verify their integrity
+Before any filtering:
+Confirm matrix orientation and gene/barcode dimensions.
+Confirm that every barcode maps correctly to metadata.
+Prefix barcodes with library IDs to avoid collisions.
+Retain stable gene identifiers and their gene-symbol mapping.
+Check that ERG is present in the original feature list.
+Determine whether the object stores unnormalised counts, transformed values or both.
+Verify that donors, libraries and tissue samples have not been confused.
+Preserve the original count layer.
+Do not drop ERG merely because it is not a highly variable gene. Highly variable genes are used for dimensionality reduction, not to define the entire set of genes available for testing.
+8. Perform QC separately by library
+Inspect these metrics before and after filtering:
+Metric
+Main concern
+Total UMIs per cell/nucleus
+Very low complexity; unusually high counts
+Number of detected genes
+Damaged/empty profiles or potential multiplets
+Mitochondrial fraction
+Possible damaged cells; interpretation differs for nuclei
+Genes versus UMIs
+Unusual complexity profiles
+Doublet score
+Multiple cells in one barcode
+Ambient RNA indicators
+Transcripts originating outside the captured cell
+Cells retained per donor
+Unequal losses or unusable samples
+Use library-specific distributions and robust outlier detection, with manual review. Do not apply a universal “200 genes and &lt;5% mitochondrial RNA” rule without inspecting the data. Nuclear and whole-cell profiles require different interpretation.
+Run doublet detection by capture library. For multiplexed libraries, use available donor-demultiplexing information too. Assess ambient contamination before deciding whether correction is necessary; correction methods have different input requirements. Single-cell best practices
+For adipose ECs, be particularly careful with lipid-associated genes: FABP4 and CD36 can be genuine capillary endothelial expression, so they are not sufficient evidence of adipocyte contamination. Scientific Reports
+Keep an exclusion log. Compare retention rates across disease groups so that QC itself does not silently create the apparent difference.
+9. Normalise, cluster and inspect batch effects
+Recommended sequence:
+Normalise for exploratory visualisation.
+Select highly variable genes.
+Scale or otherwise transform as required by the chosen method.
+Run PCA.
+Construct a neighbour graph.
+Cluster at several reasonable resolutions.
+Generate UMAPs.
+Colour them by donor, library, disease, depot, assay and QC metrics.
+Keep two distinct representations:
+Normalised expression/embeddings: visualisation and clustering.
+Unnormalised counts: count-based differential-expression analysis.
+Use integration only when needed to align comparable populations across technical batches. Inspect whether integration preserves known cell identities and disease-associated biology.
+Do not use batch-corrected expression values as raw counts for edgeR/DESeq2. Do not regress out T2D status.
+If every control was sequenced with one protocol and every T2D donor with another, disease and protocol are confounded. Integration cannot establish which caused an expression difference.
+10. Annotate the complete dataset before isolating ECs
+First identify broad populations: endothelial cells, mural cells, immune cells, stromal/progenitor cells and adipocytes where captured.
+Use several markers together, published annotations and reference mapping. Automated labels require review; their reliability depends on the match between the reference and your tissue. Single-cell best practices
+A practical starting panel is:
+Population
+Example marker panel to inspect
+Endothelial identity
+PECAM1, CDH5, VWF, KDR, CLDN5
+Capillary ECs
+RGCC, CA4, RBP7, GPIHBP1
+Arterial ECs
+GJA5, NEBL; supporting arterial markers
+Venous ECs
+ACKR1 in relevant venous populations; use atlas-defined panels
+Lymphatic ECs
+PROX1, MMRN1, FLT4, PDPN
+Pericytes
+PDGFRB, RGS5, CSPG4
+Vascular smooth muscle
+MYH11, ACTA2, TAGLN
+Immune cells
+PTPRC plus lineage-specific markers
+Stromal/fibroblast populations
+PDGFRA, COL1A1, DCN
+The human adipose atlases provide a more detailed subtype reference than a generic endothelial panel. Marker expression varies across states; no single gene should determine every label. push-zb.helmholtz-munich.de
+Do not require ERG positivity to select endothelial cells. That would preferentially remove the ERG-low cells you are trying to investigate.
+Likewise, retain a review category for ambiguous endothelial-like profiles. Low endothelial-marker expression could reflect poor quality, doublets or altered cell state; expression alone does not prove endothelial-to-mesenchymal transition.
+11. Subset endothelial cells and repeat the relevant analysis
+Within the EC subset:
+Reassess QC and mixed-lineage profiles.
+Recalculate variable genes and PCA.
+Recluster and construct an EC-specific UMAP.
+Assign endothelial subtypes.
+Separate blood and lymphatic ECs.
+Count cells for every donor × depot × subtype combination.
+Check that subtypes are supported by multiple donors.
+Prepare a sample-coverage table before testing ERG.
+As a planning heuristic, you might require at least 20–30 cells per donor/subtype for an initial pseudobulk analysis and examine stricter thresholds in sensitivity analyses. This is not a universal validity threshold: library depth, ERG abundance and donor replication matter.
+If a donor has no captured cells of a subtype, that is a missing expression observation—not a zero-expression pseudobulk sample.
+12. Explore ERG expression without making the statistical claim yet
+Produce:
+ERG feature plots on the EC UMAP.
+A dot plot by subtype and disease.
+Per-donor ERG expression plots.
+Per-donor fractions of cells with detected ERG.
+ERG detection versus sequencing depth.
+A count table showing ERG abundance and EC numbers for each donor.
+Use the same colour scale for comparable feature plots.
+A zero count in one cell means ERG was not detected in that profile; it does not establish biological absence. Avoid dividing cells into ERG-high and ERG-low groups as your primary disease analysis, because depth and arbitrary cut-offs can drive that split.
+13. Run the primary donor-level differential-expression analysis
+Create pseudobulk counts by summing counts across cells within:
+Donor × depot × endothelial subtype
+For the pooled blood-EC analysis, aggregate blood endothelial cells within donor and depot. Then analyse supported subtypes separately to investigate composition effects.
+For each analysis:
+Filter insufficiently expressed genes using a design-aware rule.
+Apply count-library normalisation.
+Inspect pseudobulk PCA/MDS for outliers and confounding.
+Fit an appropriate model.
+Estimate T2D-versus-control effects.
+Correct exploratory gene-wide tests for multiple comparisons.
+An illustrative model for one depot is:
+expression ~ T2D_status + age + sex + BMI + batch
+This is a candidate formula, not a requirement to include every variable. With only three T2D donors, a large model will be unstable. Choose a small, defensible covariate set, check model rank and residual degrees of freedom, and report remaining confounding.
+edgeR provides negative-binomial and quasi-likelihood methods for such count analyses. edgeR
+Additional design rules:
+Do not count technical libraries from one donor as independent people.
+Do not include donor fixed effects alongside a between-donor T2D term in a simple one-sample-per-donor model; those terms are confounded.
+For paired SAT/VAT samples, analyse depots separately first. Joint models need to account for repeated measurements.
+If ERG is too weakly measured for reliable testing, report insufficient information rather than forcing a result.
+Report ERG’s effect size, uncertainty where supported, donor numbers, expression abundance, p-value and relevant adjusted p-value. Define how multiple ERG tests across subtypes/depots will be handled.
+14. Analyse endothelial composition separately
+Ask:
+Does the captured EC fraction differ between groups?
+Does the capillary/arterial/venous distribution differ within ECs?
+Are particular endothelial states enriched in T2D?
+Use donor-level cell-count tables and a method that respects composition, such as scCODA or an appropriate count/proportion model. Cell-type fractions are dependent because they sum to one. Single-cell best practices
+Specify the denominator:
+All captured cells?
+Stromal vascular cells?
+All blood endothelial cells?
+Do not directly compare fractions from whole-tissue nuclei and EC-enriched preparations. Captured-cell proportions are not measurements of absolute vessel density.
+15. Add biological interpretation in stages
+Analysis
+What it can answer
+Main limitation
+Other target genes
+Which additional genes change within EC subtypes?
+Requires the same donor-aware testing
+Ranked pathway enrichment
+Which biological programs accompany T2D-associated changes?
+Depends on ranking and gene-set quality
+Endothelial state scores
+Are barrier, inflammatory or other programs altered?
+Scores are relative expression summaries
+ERG-associated expression
+Which genes/programs covary with ERG across donors?
+Association does not show direct regulation
+Inferred ERG activity
+Are supported ERG targets coordinately altered?
+Requires adequate target evidence and coverage
+Cell–cell communication
+Which ligand–receptor interactions are plausible?
+RNA co-expression does not establish signalling
+Trajectory analysis
+Do cells form a continuum of states?
+Cross-sectional pseudotime does not prove lineage or disease progression
+For ERG, reasonable prespecified biological themes include endothelial identity/junctions, inflammatory activation, angiogenesis and mesenchymal-associated programs. ERG’s endothelial and inflammatory functions provide a rationale, but they do not establish the direction of its change in diabetic adipose tissue. PubMed
+Use gene-wide ranked results for pathway analysis where appropriate. Analyse program scores at the donor level, and exclude ERG itself from a score when correlating that score with ERG.
+16. Understand what additional data types can provide
+Data type
+Additional information
+scRNA-seq
+Gene expression and cell states in captured cells
+snRNA-seq
+Nuclear gene expression; useful for frozen adipose and broader tissue profiling
+scATAC-seq
+Chromatin accessibility and motif-associated signals
+RNA + ATAC multiome
+Links expression and accessibility in the same nuclei
+Spatial transcriptomics
+Tissue localisation and neighbourhood context, with platform-dependent resolution
+Protein imaging
+ERG protein abundance/localisation in anatomically identified ECs
+Sorted-EC bulk RNA-seq
+More deeply measured average EC expression, with less subtype resolution
+ERG perturbation experiments
+Tests whether changing ERG affects a phenotype or expression program
+RNA abundance, protein abundance and transcription-factor activity are different measurements.
+ETS-family transcription factors can share similar motifs, so an “ERG motif” accessibility signal alone is not ERG-specific evidence. PMC
+Standard gene-level 3′ single-cell matrices also generally cannot resolve ERG isoforms reliably. A dedicated transcript-level or experimental approach would be needed for an isoform question.
+17. Perform robustness checks before interpreting the result
+For the main ERG finding, check:
+Leave-one-donor-out analysis: does one person drive the result?
+QC sensitivity: does the direction persist under reasonable alternative filters?
+Subtype specificity: does the pooled EC result persist within comparable subtypes?
+Cell-number sensitivity: does the result depend on donors with very few ECs?
+Contamination sensitivity: does ambient correction materially change the finding?
+Covariate sensitivity: how does adjustment affect the estimate?
+Assay consistency: are scRNA-seq and snRNA-seq results compatible when analysed separately?
+Independent replication: is the direction supported by a genuinely independent cohort?
+Downsampling can assess sensitivity to cell-number imbalance, but should not automatically replace a primary analysis using all suitable cells.
+If combining studies, preferably estimate effects within each eligible study and then assess consistency or meta-analyse comparable effects. Do not simply concatenate all cells and test disease status.
+18. Assemble the final outputs
+Your analysis should produce the following reviewable results:
+Output
+Contents
+Dataset audit
+Eligibility, donor counts, pooling, assays and limitations
+Metadata table
+Donor/sample covariates and accession mappings
+QC report
+Before/after distributions and exclusion reasons
+Annotated object
+Preserved counts, metadata, broad cell types and EC subtypes
+Coverage table
+EC counts by donor, depot and subtype
+ERG expression figure
+Individual donor points, group summaries and effect estimates
+Differential-expression tables
+ERG and all tested genes with statistical results
+Composition results
+Donor-level subtype counts/proportions
+Pathway results
+Enrichment statistics and contributing genes
+Sensitivity report
+Robustness and independent replication
+Reproducibility record
+Scripts, software versions, parameters and data provenance
+The practical order I recommend is dataset/metadata audit → count download → library QC → broad annotation → EC subclustering → donor-level ERG testing → composition analysis → pathways → replication.
+For your first analysis, focus on getting a defensible ERG result in one depot and one donor-resolved cohort before adding regulatory networks, communication or trajectories. That establishes whether the data can answer your central question at all.

@@ -1,0 +1,10 @@
+{
+  "out_dir": "C:/Users/user/GSE221156_results",
+  "tar_file": "C:/Users/user/Downloads/GSE221156_RAW.tar",
+  "raw_dir": "C:/Users/user/Downloads/GSE221156_RAW",
+  "demux_file": "",
+  "hpa_markers_csv": "",
+  "rscript": "Rscript",
+  "timeout_hours": 6,
+  "model": "claude-opus-5-5"
+}
