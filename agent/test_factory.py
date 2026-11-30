@@ -104,7 +104,7 @@ check("not-run sensitivity is reported (R23)", "R23" in levels(f, "WARN"))
 
 # ---- tools: approval gate (R28) and data stay local (R29)
 out = Path(tempfile.mkdtemp())
-cfg = {"out_dir": str(out)}
+cfg = {"out_dir": str(out), "pipeline": "islet_gse221156"}
 fa.approve = lambda prompt: False
 check("an unapproved plan is not saved (R28)", "did not approve" in fa.do_plan(cfg, good) and g.load_state(out)["plan"] is None)
 fa.approve = lambda prompt: True
